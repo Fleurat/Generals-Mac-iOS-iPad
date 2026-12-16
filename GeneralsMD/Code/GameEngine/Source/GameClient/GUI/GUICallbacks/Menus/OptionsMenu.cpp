@@ -54,6 +54,7 @@
 #include "GameClient/GadgetComboBox.h"
 #include "GameClient/GadgetRadioButton.h"
 #include "GameClient/GadgetSlider.h"
+#include "GameClient/GadgetPushButton.h"
 #include "GameClient/HeaderTemplate.h"
 #include "GameClient/Shell.h"
 #include "GameClient/KeyDefs.h"
@@ -1545,25 +1546,41 @@ WindowMsgHandledType OptionsMenuSystem( GameWindow *window, UnsignedInt msg,
 
 			// GeneralsX @feature fbraz3 08/06/2026 Create Extras button dynamically
 			// (OptionsMenu.wnd in WindowZH.big has no ButtonExtras, so we add it at runtime)
+			// Offered outside a match only: the screen it opens is a main menu screen.
+			if (TheGameLogic->isInGame() == FALSE || TheGameLogic->isInShellGame() == TRUE)
 			{
 				GameWindow *backBtn = TheWindowManager->winGetWindowFromId(window, buttonBack);
 				if (backBtn) {
+					// Same size and look as Cancel, in the title row above it, so it
+					// scales with the screen instead of sitting at fixed pixels.
+					Int x, y, w, h;
+					backBtn->winGetPosition(&x, &y);
+					backBtn->winGetSize(&w, &h);
+
 					WinInstanceData instData;
 					instData.init();
 					BitSet(instData.m_style, GWS_PUSH_BUTTON | GWS_MOUSE_TRACK);
-					instData.m_textLabelString = "Extras";
 
 					GameWindow *extrasBtn = TheWindowManager->gogoGadgetPushButton(
-						backBtn->winGetParent(),
-						WIN_STATUS_ENABLED | WIN_STATUS_IMAGE,
-						320, 528,
-						145, 32,
-						&instData, nullptr, TRUE);
+						backBtn->winGetParent(), backBtn->winGetStatus(),
+						x, h / 10, w, h, &instData, backBtn->winGetFont(), FALSE);
 
 					if (extrasBtn) {
+						const WinInstanceData *from = backBtn->winGetInstanceData();
+						WinInstanceData *to = extrasBtn->winGetInstanceData();
+						for (Int i = 0; i < MAX_DRAW_DATA; ++i) {
+							to->m_enabledDrawData[i] = from->m_enabledDrawData[i];
+							to->m_disabledDrawData[i] = from->m_disabledDrawData[i];
+							to->m_hiliteDrawData[i] = from->m_hiliteDrawData[i];
+						}
+						to->m_enabledText = from->m_enabledText;
+						to->m_disabledText = from->m_disabledText;
+						to->m_hiliteText = from->m_hiliteText;
+						GadgetButtonSetText(extrasBtn, UnicodeString(L"EXTRAS"));
+
 						buttonExtrasMenu = TheNameKeyGenerator->nameToKey("OptionsMenu.wnd:ButtonExtras");
 						extrasBtn->winSetWindowId(buttonExtrasMenu);
-						extrasBtn->winSetSystemFunc(OptionsMenuSystem);
+						extrasBtn->winSetOwner(window);
 					}
 				}
 			}
@@ -1688,6 +1705,12 @@ WindowMsgHandledType OptionsMenuSystem( GameWindow *window, UnsignedInt msg,
 			}
 			else if ( controlID == buttonExtrasMenu )
 			{
+				// Close Options first, or it stays on top of the Extras screen.
+				delete pref;
+				pref = nullptr;
+				comboBoxLANIP = nullptr;
+				comboBoxOnlineIP = nullptr;
+				DestroyOptionsLayout();
 				TheShell->push( "Menus/ExtrasMenu.wnd" );
 			}
 			else if(controlID == checkDrawAnchorID )

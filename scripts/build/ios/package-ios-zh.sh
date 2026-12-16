@@ -154,6 +154,10 @@ if [[ "${DEV_MODE}" != "1" ]]; then
     done
     cp "${CONFIG_SRC}/dxvk.conf" "${APP}/GameData/dxvk.conf"
     cp "${CONFIG_SRC}/Options.ini" "${APP}/GameData/DefaultOptions.ini"
+    # The screen behind Options > Extras is not in the game's archives. Without
+    # it that button crashes the game (the desktop deploy scripts copy it too).
+    mkdir -p "${APP}/GameData/Window/Menus"
+    cp "${PROJECT_ROOT}/GeneralsZH/Data/Window/Menus/ExtrasMenu.wnd" "${APP}/GameData/Window/Menus/ExtrasMenu.wnd"
     echo "    bundled $(du -sh "${APP}/GameData" | cut -f1) of game data"
 fi
 

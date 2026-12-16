@@ -18,6 +18,9 @@
 #include "PreRTS.h"
 
 #include "Common/FramePacer.h"
+#ifdef __APPLE__
+#include <TargetConditionals.h>
+#endif
 
 #include "GameClient/View.h"
 
@@ -73,6 +76,28 @@ void FramePacer::setFramesPerSecondLimit( Int fps )
 Int FramePacer::getFramesPerSecondLimit()  const
 {
 	return m_maxFPS;
+}
+
+void FramePacer::setGameSpeedFps( Int fps )
+{
+#if defined(__APPLE__) && TARGET_OS_IPHONE
+	// No render cap of our own: the screen refresh (120 Hz on iPad Pro) is the limit.
+	const Int renderFps = (Int)RenderFpsPreset::UncappedFpsValue;
+	setFramesPerSecondLimit(renderFps);
+	setLogicTimeScaleFps(fps);
+	enableLogicTimeScale(fps < renderFps);
+#else
+	setFramesPerSecondLimit(fps);
+#endif
+}
+
+Int FramePacer::getGameSpeedFps() const
+{
+#if defined(__APPLE__) && TARGET_OS_IPHONE
+	if (isLogicTimeScaleEnabled())
+		return getLogicTimeScaleFps();
+#endif
+	return getFramesPerSecondLimit();
 }
 
 void FramePacer::enableFramesPerSecondLimit( Bool enable )

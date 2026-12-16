@@ -29,6 +29,7 @@
 #ifndef _WIN32
 
 // SYSTEM INCLUDES
+#include <dlfcn.h>
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_vulkan.h>
 #if defined(__APPLE__)
@@ -245,6 +246,40 @@ GameEngine *CreateGameEngine(void)
  * @param argv Command line arguments
  * @return Exit code (0 = success)
  */
+#if defined(TARGET_OS_IPHONE) && TARGET_OS_IPHONE
+// The Objective-C runtime is declared by hand so that no Apple header clashes
+// with the Windows compatibility types used in this file.
+extern "C" void* objc_getClass(const char* name);
+extern "C" void* sel_registerName(const char* name);
+extern "C" void objc_msgSend(void);
+
+static void* IOSMessage(void* receiver, const char* selector)
+{
+	return reinterpret_cast<void* (*)(void*, void*)>(objc_msgSend)(receiver, sel_registerName(selector));
+}
+
+// Sound goes through OpenAL, which leaves the app in the default iOS audio
+// category, and Silent Mode mutes that one. Ask for playback instead.
+static void UseIOSPlaybackAudio()
+{
+	void* const sessionClass = objc_getClass("AVAudioSession");
+	void** const category = static_cast<void**>(dlsym(RTLD_DEFAULT, "AVAudioSessionCategoryPlayback"));
+	if (sessionClass == nullptr || category == nullptr) {
+		fprintf(stderr, "WARNING: iOS audio session is not available\n");
+		return;
+	}
+	void* const session = IOSMessage(sessionClass, "sharedInstance");
+	const bool isSet = reinterpret_cast<bool (*)(void*, void*, void*, void**)>(objc_msgSend)(
+		session, sel_registerName("setCategory:error:"), *category, nullptr);
+	const bool isActive = reinterpret_cast<bool (*)(void*, void*, bool, void**)>(objc_msgSend)(
+		session, sel_registerName("setActive:error:"), true, nullptr);
+	const float volume = reinterpret_cast<float (*)(void*, void*)>(objc_msgSend)(session, sel_registerName("outputVolume"));
+	void* const port = IOSMessage(IOSMessage(IOSMessage(IOSMessage(session, "currentRoute"), "outputs"), "firstObject"), "portType");
+	const char* const output = port ? static_cast<const char*>(IOSMessage(port, "UTF8String")) : "none";
+	fprintf(stderr, "INFO: iOS audio: playback=%d active=%d volume=%.2f output=%s\n", (int)isSet, (int)isActive, volume, output);
+}
+#endif
+
 int main(int argc, char* argv[])
 {
 	int exitcode = 1;
@@ -478,6 +513,10 @@ int main(int argc, char* argv[])
 		}
 
 		// Set DXVK WSI driver before loading Vulkan
+#if defined(TARGET_OS_IPHONE) && TARGET_OS_IPHONE
+		UseIOSPlaybackAudio();
+#endif
+
 		setenv("DXVK_WSI_DRIVER", "SDL3", 1);
 
 		// GeneralsX @bugfix BenderAI 06/03/2026 - Exclude LLVMpipe Vulkan ICD before loading Vulkan.

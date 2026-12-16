@@ -42,6 +42,8 @@ public:
 
 	void setFramesPerSecondLimit( Int fps ); ///< Set the update fps limit.
 	Int  getFramesPerSecondLimit() const; ///< Get the update fps limit.
+	void setGameSpeedFps( Int fps ); ///< Set the simulation speed. On iOS the picture is drawn uncapped and the simulation is paced separately.
+	Int  getGameSpeedFps() const; ///< Get the value last given to setGameSpeedFps.
 	void enableFramesPerSecondLimit( Bool enable ); ///< Enable or disable the update fps limit.
 	Bool isFramesPerSecondLimitEnabled() const; ///< Returns whether the fps limit is enabled here.
 	Bool isActualFramesPerSecondLimitEnabled() const; ///< Returns whether the fps limit is actually enabled when considering all game settings and setups.

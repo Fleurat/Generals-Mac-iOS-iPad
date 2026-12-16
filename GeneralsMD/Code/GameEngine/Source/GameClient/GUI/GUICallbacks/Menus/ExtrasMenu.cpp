@@ -38,6 +38,7 @@
 #include "GameClient/GameWindowManager.h"
 #include "GameClient/Gadget.h"
 #include "GameClient/GadgetSlider.h"
+#include "GameClient/GadgetStaticText.h"
 #include "GameClient/GadgetPushButton.h"
 #include "GameClient/KeyDefs.h"
 #include "GameClient/WindowLayout.h"
@@ -71,8 +72,36 @@ static const Int SLIDER_DRAW_DISTANCE_MIN = 100;
 static const Int SLIDER_DRAW_DISTANCE_MAX = 200;
 
 //-------------------------------------------------------------------------------------------------
+// These texts are not in the game's string table, so they are set here.
+static void setScreenTexts()
+{
+	static const struct { const char *name; const WideChar *text; Bool isButton; } texts[] = {
+		{ "ExtrasMenu.wnd:LabelTitle", L"EXTRA OPTIONS", FALSE },
+		{ "ExtrasMenu.wnd:LabelMaxCameraHeight", L"Max Camera Height:", FALSE },
+		{ "ExtrasMenu.wnd:LabelMinCameraHeight", L"Min Camera Height:", FALSE },
+		{ "ExtrasMenu.wnd:LabelCameraPitch", L"Camera Pitch:", FALSE },
+		{ "ExtrasMenu.wnd:LabelScrollSpeed", L"Scroll Speed:", FALSE },
+		{ "ExtrasMenu.wnd:LabelDrawDistance", L"Terrain Draw Distance:", FALSE },
+		{ "ExtrasMenu.wnd:ButtonAccept", L"APPLY", TRUE },
+		{ "ExtrasMenu.wnd:ButtonDefaults", L"DEFAULTS", TRUE },
+		{ "ExtrasMenu.wnd:ButtonBack", L"BACK", TRUE },
+	};
+
+	for (const auto &entry : texts) {
+		GameWindow *window = TheWindowManager->winGetWindowFromId(nullptr, TheNameKeyGenerator->nameToKey(entry.name));
+		if (!window)
+			continue;
+		if (entry.isButton)
+			GadgetButtonSetText(window, UnicodeString(entry.text));
+		else
+			GadgetStaticTextSetText(window, UnicodeString(entry.text));
+	}
+}
+
 void ExtrasMenuInit(WindowLayout *layout, void *userData)
 {
+	setScreenTexts();
+
 	sliderMaxCameraHeightID = TheNameKeyGenerator->nameToKey("ExtrasMenu.wnd:SliderMaxCameraHeight");
 	sliderMinCameraHeightID = TheNameKeyGenerator->nameToKey("ExtrasMenu.wnd:SliderMinCameraHeight");
 	sliderCameraPitchID = TheNameKeyGenerator->nameToKey("ExtrasMenu.wnd:SliderCameraPitch");
@@ -128,6 +157,9 @@ void ExtrasMenuShutdown(WindowLayout *layout, void *userData)
 		delete pref;
 		pref = nullptr;
 	}
+
+	layout->hide( TRUE );
+	TheShell->shutdownComplete( layout );
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -174,7 +206,8 @@ static void saveExtras()
 	if (val > 0) {
 		TheWritableGlobalData->m_terrainDrawDistanceScale = val / 100.0f;
 		AsciiString prefString;
-		prefString.format("%d", val);
+		// Stored as a fraction: that is how OptionPreferences reads it back.
+		prefString.format("%.2f", val / 100.0f);
 		(*pref)["TerrainDrawDistanceScale"] = prefString;
 	}
 }

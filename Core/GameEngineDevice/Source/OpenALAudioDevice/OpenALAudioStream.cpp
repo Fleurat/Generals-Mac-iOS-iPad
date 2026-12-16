@@ -185,7 +185,11 @@ void OpenALAudioStream::update()
     // stopped before the newly buffered narrator audio ever starts playing.
     // GeneralsX @bugfix 14/06/2026 As above, do not restart a source that has reached true EOF.
     alGetSourcei(m_source, AL_SOURCE_STATE, &sourceState);
-    if ((sourceState == AL_STOPPED || sourceState == AL_INITIAL || sourceState == AL_PAUSED) && num_queued > 0 && !m_endOfData) {
+    // A short clip is decoded to the end before it has ever started, so reaching
+    // the end must not stop the buffers queued just above from being played.
+    // (Finished buffers were already unqueued earlier in this update.)
+    if (num_queued > 0 && (sourceState == AL_STOPPED || sourceState == AL_INITIAL
+        || (sourceState == AL_PAUSED && !m_endOfData))) {
         play();
     }
 }
