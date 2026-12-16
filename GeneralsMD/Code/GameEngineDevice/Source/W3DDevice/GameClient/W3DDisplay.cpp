@@ -34,6 +34,9 @@
 static void drawFramerateBar();
 
 // SYSTEM INCLUDES ////////////////////////////////////////////////////////////
+#ifdef __APPLE__
+#include <TargetConditionals.h>
+#endif
 #include <numeric>
 #include <stdlib.h>
 #include <windows.h>
@@ -564,6 +567,9 @@ static void SDL3_ApplyWindowModeForRenderConfig(Bool windowed, Int renderWidth, 
 			fprintf(stderr, "WARNING: SDL_SetWindowFullscreen(false) failed: %s\n", SDL_GetError());
 		}
 
+#if !(defined(__APPLE__) && TARGET_OS_IPHONE)
+		// Not on iOS: the current display mode can be portrait there, so the
+		// window goes fullscreen without one and follows the screen.
 		SDL_DisplayID displayId = SDL_GetDisplayForWindow(TheSDL3Window);
 		const SDL_DisplayMode* mode = SDL_GetCurrentDisplayMode(displayId);
 		if (mode) {
@@ -574,6 +580,7 @@ static void SDL3_ApplyWindowModeForRenderConfig(Bool windowed, Int renderWidth, 
 		else {
 			fprintf(stderr, "WARNING: SDL_GetCurrentDisplayMode failed for fullscreen transition\n");
 		}
+#endif
 	}
 	else {
 		if (!SDL_SetWindowSize(TheSDL3Window, renderWidth, renderHeight)) {

@@ -54,3 +54,16 @@ index 10fca478..be0828f5 100644
  
      if (pWidth)
        *pWidth = uint32_t(w);
+diff --git a/src/dxvk/dxvk_pipemanager.cpp b/src/dxvk/dxvk_pipemanager.cpp
+index 84a07c1f..5a316204 100644
+--- a/src/dxvk/dxvk_pipemanager.cpp
++++ b/src/dxvk/dxvk_pipemanager.cpp
+@@ -443,7 +443,7 @@ namespace dxvk {
+ 
+     auto iter = m_shaderLibraries.emplace(
+       std::piecewise_construct,
+-      std::tuple(),
++      std::tuple(DxvkShaderPipelineLibraryKey()),
+       std::tuple(m_device, this, key, layout));
+     return &iter.first->second;
+   }

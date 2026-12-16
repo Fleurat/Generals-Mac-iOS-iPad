@@ -502,6 +502,10 @@ int main(int argc, char* argv[])
 		// the display upscales 3x, visibly blurring textures and terrain.
 		windowFlags |= SDL_WINDOW_HIGH_PIXEL_DENSITY;
 #endif
+#if defined(TARGET_OS_IPHONE) && TARGET_OS_IPHONE
+		// Landscape only: a resizable SDL window otherwise allows portrait.
+		SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight");
+#endif
 		TheSDL3Window = SDL_CreateWindow(
 			"Command & Conquer Generals: Zero Hour",
 			1024, 768,  // Default resolution
@@ -540,6 +544,11 @@ int main(int argc, char* argv[])
 			// the engine's resolution-aware font scaling (GlobalLanguage).
 			int winW = 0, winH = 0;
 			SDL_GetWindowSizeInPixels(TheSDL3Window, &winW, &winH);
+			// The window can still report portrait right after creation; the game is
+			// landscape only, so take the long side as the width.
+			if (winW < winH) {
+				const int t = winW; winW = winH; winH = t;
+			}
 			if (!userSetRes && winW > 0 && winH > 0 && winW > winH) {
 				static char xresVal[16], yresVal[16];
 				static char xresFlag[] = "-xres";
